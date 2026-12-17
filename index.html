@@ -55,14 +55,6 @@
     padding: 4px 10px; border-radius: 20px; font-size: 11px;
     margin-bottom: 16px; letter-spacing: 0.5px;
   }
-  .link-box {
-    background: #0f172a; padding: 14px; border-radius: 8px;
-    margin: 16px 0; font-family: monospace; color: #38bdf8;
-    word-break: break-all; font-size: 13px;
-    border: 1px solid #38bdf8;
-  }
-  a { color: #38bdf8; text-decoration: none; }
-  a:hover { text-decoration: underline; }
 </style>
 </head>
 <body>
@@ -70,11 +62,13 @@
 
 <script>
 /* ============================================================
-   ⚙️ CẤU HÌNH — CHỈ SỬA 1 DÒNG
+   ⚙️ CẤU HÌNH
    ============================================================ */
 const CONFIG = {
-  TURNSTILE_SITE_KEY: "0x4AAAAAAG0MOrm7rOAh_DtL",
-  // ⚠️ SỬA: domain bot của bạn (đã deploy proxy /api/verify)
+  // ✅ Site key MỚI
+  TURNSTILE_SITE_KEY: "0x4AAAAAAG0OgXNz3uwEi3lX",
+
+  // ⚠️ SỬA: domain bot của bạn (Termux + ngrok, hoặc Vercel)
   API_BASE_URL: "https://YOUR-BOT-DOMAIN.vercel.app",
 };
 
