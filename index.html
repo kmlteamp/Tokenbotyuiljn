@@ -2,201 +2,713 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Xác minh Token Bot</title>
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin - Ban Tài Khoản</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI',Tahoma,sans-serif; }
   body {
-    min-height: 100vh; display: flex; align-items: center; justify-content: center;
-    background: #0f172a; color: #e2e8f0;
-    font-family: system-ui, -apple-system, sans-serif;
-    padding: 20px;
+    min-height:100vh;
+    background: linear-gradient(135deg,#0f0c29,#302b63,#24243e);
+    display:flex; align-items:center; justify-content:center; padding:20px; color:#fff;
   }
+  .container { width:100%; max-width:520px; }
+
+  /* ===== LOGIN SCREEN ===== */
+  .login-screen {
+    display:flex; flex-direction:column; align-items:center;
+    animation: fadeIn 0.4s ease;
+  }
+  .login-card {
+    width:100%;
+    background: rgba(255,255,255,0.08);
+    backdrop-filter: blur(15px);
+    border:1px solid rgba(255,255,255,0.15);
+    border-radius:20px; padding:32px 26px;
+    box-shadow:0 15px 40px rgba(0,0,0,0.5);
+    text-align:center;
+  }
+  .login-icon {
+    font-size:52px; margin-bottom:12px;
+  }
+  .login-card h2 { font-size:22px; margin-bottom:8px; }
+  .login-card p  { color:#aaa; font-size:13px; margin-bottom:22px; }
+  .pwd-wrap { position:relative; }
+  #adminPwd {
+    width:100%; padding:14px 46px 14px 16px;
+    border:2px solid rgba(255,255,255,0.2);
+    border-radius:12px; background:rgba(0,0,0,0.3);
+    color:#fff; font-size:15px; outline:none; transition:0.3s;
+  }
+  #adminPwd:focus { border-color:#48dbfb; box-shadow:0 0 15px rgba(72,219,251,0.4); }
+  .eye-btn {
+    position:absolute; right:12px; top:50%; transform:translateY(-50%);
+    background:none; border:none; cursor:pointer;
+    font-size:18px; color:#888; padding:4px;
+    transition:0.2s;
+  }
+  .eye-btn:hover { color:#fff; }
+  .login-btn {
+    width:100%; margin-top:16px; padding:14px;
+    border:none; border-radius:12px;
+    font-size:15px; font-weight:800; color:#fff;
+    background: linear-gradient(135deg,#ff6b6b,#feca57);
+    cursor:pointer; transition:0.3s;
+    box-shadow:0 8px 22px rgba(255,107,107,0.4);
+  }
+  .login-btn:hover { transform:translateY(-2px); box-shadow:0 12px 28px rgba(255,107,107,0.55); }
+  .login-btn:disabled { opacity:0.5; cursor:not-allowed; }
+  .login-error {
+    margin-top:14px; color:#ff6b6b; font-size:13px; font-weight:600;
+    min-height:20px;
+  }
+
+  /* ===== ADMIN PANEL ===== */
+  .admin-panel { display:none; animation: slideUp 0.4s ease; }
+  .admin-panel.show { display: block; }
+  @keyframes slideUp {
+    0% { opacity:0; transform: translateY(20px); }
+    100% { opacity:1; transform: translateY(0); }
+  }
+  @keyframes fadeIn {
+    0% { opacity:0; }
+    100% { opacity:1; }
+  }
+
+  .admin-header {
+    display:flex; justify-content:space-between; align-items:center;
+    margin-bottom:18px;
+  }
+  .admin-header h1 {
+    font-size:22px;
+    background: linear-gradient(90deg,#ff6b6b,#feca57,#48dbfb);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  }
+  .logout-btn {
+    padding:8px 14px; font-size:12px; font-weight:700;
+    background: rgba(255,107,107,0.2);
+    border:1px solid rgba(255,107,107,0.5);
+    border-radius:8px; color:#ff6b6b;
+    cursor:pointer; transition:0.2s;
+  }
+  .logout-btn:hover { background: rgba(255,107,107,0.35); }
+
   .card {
-    background: #1e293b; padding: 40px 32px; border-radius: 16px;
-    box-shadow: 0 10px 40px rgba(0,0,0,.5);
-    text-align: center; max-width: 440px; width: 100%;
-    border: 1px solid #334155;
+    background: rgba(255,255,255,0.08);
+    backdrop-filter: blur(15px);
+    border:1px solid rgba(255,255,255,0.15);
+    border-radius:20px; padding:22px;
+    box-shadow:0 15px 40px rgba(0,0,0,0.5);
+    margin-bottom:16px;
   }
-  h1 { font-size: 22px; margin-bottom: 8px; }
-  p  { color: #94a3b8; font-size: 14px; margin: 8px 0 20px; }
-  code {
-    background: #0f172a; padding: 2px 8px; border-radius: 4px;
-    color: #38bdf8; font-size: 13px; word-break: break-all;
+  label { display:block; font-size:13px; color:#ddd; margin-bottom:8px; font-weight:600; }
+
+  .search-wrap { position:relative; }
+  #searchUser {
+    width:100%; padding:12px 14px;
+    border:2px solid rgba(255,255,255,0.2);
+    border-radius:10px; background:rgba(0,0,0,0.3);
+    color:#fff; font-size:14px; outline:none; transition:0.3s;
   }
-  .ok  { color: #4ade80; font-size: 48px; margin-bottom: 8px; }
-  .id-box {
-    background: #0f172a; padding: 16px; border-radius: 8px;
-    margin: 16px 0; font-family: monospace; color: #38bdf8;
-    word-break: break-all; font-size: 15px;
-    border: 1px dashed #38bdf8; letter-spacing: 1px;
+  #searchUser:focus { border-color:#48dbfb; }
+
+  .user-list {
+    margin-top:12px;
+    max-height: 260px;
+    overflow-y: auto;
+    background: rgba(0,0,0,0.3);
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.1);
   }
-  button {
-    background: #3b82f6; color: white; border: 0;
-    padding: 10px 20px; border-radius: 8px; cursor: pointer;
-    font-size: 14px; margin-top: 12px; font-weight: 500;
+  .user-item {
+    padding: 12px 14px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: 0.15s;
   }
-  button:hover { background: #2563eb; }
-  .steps {
-    text-align: left; background: #0f172a; border-radius: 10px;
-    padding: 16px; font-size: 13px; line-height: 1.9; color: #cbd5e1;
-    margin-top: 20px; border: 1px solid #334155;
+  .user-item:last-child { border-bottom: none; }
+  .user-item:hover { background: rgba(72,219,251,0.12); }
+  .user-item.selected {
+    background: rgba(72,219,251,0.25);
+    border-left: 3px solid #48dbfb;
   }
-  .steps b { color: #38bdf8; }
-  .spinner {
-    width: 40px; height: 40px; border: 4px solid #334155;
-    border-top-color: #38bdf8; border-radius: 50%;
-    margin: 0 auto 16px; animation: spin 1s linear infinite;
+  .user-item .u-name { font-size:14px; font-weight:700; color:#fff; }
+  .user-item .u-status {
+    font-size:11px; padding:3px 8px; border-radius:6px; font-weight:700;
   }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .badge {
-    display: inline-block; background: #334155; color: #94a3b8;
-    padding: 4px 10px; border-radius: 20px; font-size: 11px;
-    margin-bottom: 16px; letter-spacing: 0.5px;
+  .u-status.active  { background:rgba(29,209,161,0.2); color:#1dd1a1; }
+  .u-status.banned  { background:rgba(255,107,107,0.25); color:#ff6b6b; }
+  .user-list .empty {
+    padding: 20px; text-align: center; color: #888; font-size: 13px;
   }
+  .user-list .loading {
+    padding: 20px; text-align: center; color: #feca57; font-size: 13px;
+  }
+
+  /* Time inputs */
+  .time-grid {
+    display:grid; grid-template-columns: repeat(3,1fr); gap:10px;
+  }
+  .time-field label {
+    font-size:11px; color:#aaa; margin-bottom:5px; font-weight:500;
+  }
+  .time-field input {
+    width:100%; padding:10px 8px;
+    border:2px solid rgba(255,255,255,0.2);
+    border-radius:10px; background:rgba(0,0,0,0.3);
+    color:#fff; font-size:14px; outline:none;
+    text-align:center; font-weight:700;
+  }
+  .time-field input:focus { border-color:#feca57; }
+
+  .quick-times {
+    display:flex; gap:8px; margin-top:12px;
+    flex-wrap:wrap;
+  }
+  .quick-btn {
+    padding:6px 12px; font-size:12px; font-weight:700;
+    background: rgba(254,202,87,0.15);
+    border:1px solid rgba(254,202,87,0.4);
+    border-radius:8px; color:#feca57;
+    cursor:pointer; transition:0.2s;
+  }
+  .quick-btn:hover { background: rgba(254,202,87,0.3); }
+
+  .reason-input {
+    width:100%; margin-top:12px; padding:12px 14px;
+    border:2px solid rgba(255,255,255,0.2);
+    border-radius:10px; background:rgba(0,0,0,0.3);
+    color:#fff; font-size:14px; outline:none;
+    resize: vertical; min-height: 70px; font-family: inherit;
+  }
+  .reason-input:focus { border-color:#ff6b6b; }
+
+  .ban-btn {
+    width:100%; margin-top:16px; padding:15px;
+    border:none; border-radius:12px;
+    font-size:15px; font-weight:800; letter-spacing:1px; color:#fff;
+    background: linear-gradient(135deg,#ff6b6b,#ee5a6f);
+    cursor:pointer; transition:0.3s;
+    box-shadow:0 8px 22px rgba(255,107,107,0.45);
+  }
+  .ban-btn:hover:not(:disabled) { transform:translateY(-2px); box-shadow:0 12px 28px rgba(255,107,107,0.6); }
+  .ban-btn:disabled { opacity:0.4; cursor:not-allowed; }
+  .ban-btn.loading { background: linear-gradient(135deg,#666,#444); }
+
+  .status {
+    margin-top:14px; text-align:center; font-size:13px;
+    min-height:20px; font-weight:600;
+  }
+  .status.success { color:#1dd1a1; }
+  .status.error   { color:#ff6b6b; }
+  .status.loading { color:#feca57; }
+
+  .result-box {
+    margin-top:12px; padding:12px;
+    background:rgba(0,0,0,0.35);
+    border-radius:10px; font-size:12px; color:#b8b8b8;
+    display:none; max-height: 200px; overflow-y: auto;
+  }
+  .result-box.show { display:block; }
+  .result-box b { color:#48dbfb; }
 </style>
 </head>
 <body>
-<div class="card" id="app"></div>
+
+<div class="container">
+
+  <!-- ===== LOGIN SCREEN ===== -->
+  <div class="login-screen" id="loginScreen">
+    <div class="login-card">
+      <div class="login-icon">🔐</div>
+      <h2>ADMIN PANEL</h2>
+      <p>Nhập mật khẩu quản trị để tiếp tục</p>
+
+      <div class="pwd-wrap">
+        <input type="password" id="adminPwd" placeholder="Mật khẩu admin..." autocomplete="off">
+        <button class="eye-btn" id="eyeBtn" type="button">👁️</button>
+      </div>
+
+      <button class="login-btn" id="loginBtn">🔓 ĐĂNG NHẬP</button>
+      <div class="login-error" id="loginError"></div>
+    </div>
+  </div>
+
+  <!-- ===== ADMIN PANEL ===== -->
+  <div class="admin-panel" id="adminPanel">
+    <div class="admin-header">
+      <h1>🛡️ BAN TÀI KHOẢN</h1>
+      <button class="logout-btn" id="logoutBtn">↩️ Đăng xuất</button>
+    </div>
+
+    <!-- Chọn tài khoản -->
+    <div class="card">
+      <label>👤 Chọn tài khoản cần ban:</label>
+      <div class="search-wrap">
+        <input type="text" id="searchUser" placeholder="Tìm tên đăng nhập..." autocomplete="off">
+      </div>
+      <div class="user-list" id="userList">
+        <div class="loading">⏳ Đang tải danh sách...</div>
+      </div>
+    </div>
+
+    <!-- Thời gian ban -->
+    <div class="card">
+      <label>⏱️ Thời gian ban:</label>
+      <div class="time-grid">
+        <div class="time-field">
+          <label>Ngày</label>
+          <input type="number" id="banDays" min="0" max="3650" value="0">
+        </div>
+        <div class="time-field">
+          <label>Phút</label>
+          <input type="number" id="banMinutes" min="0" max="59" value="5">
+        </div>
+        <div class="time-field">
+          <label>Giây</label>
+          <input type="number" id="banSeconds" min="0" max="59" value="30">
+        </div>
+      </div>
+
+      <div class="quick-times">
+        <button class="quick-btn" data-days="7" data-min="0" data-sec="0">7 ngày</button>
+        <button class="quick-btn" data-days="1" data-min="0" data-sec="0">1 ngày</button>
+        <button class="quick-btn" data-days="0" data-min="30" data-sec="0">30 phút</button>
+        <button class="quick-btn" data-days="0" data-min="0" data-sec="30">30 giây</button>
+      </div>
+
+      <label style="margin-top:16px;">📝 Lý do ban (tùy chọn):</label>
+      <textarea class="reason-input" id="banReason" placeholder="VD: Vi phạm điều khoản..."></textarea>
+
+      <button class="ban-btn" id="banBtn" disabled>🚫 BAN TÀI KHOẢN</button>
+
+      <div class="status" id="status"></div>
+      <div class="result-box" id="resultBox"></div>
+    </div>
+  </div>
+
+</div>
 
 <script>
 /* ============================================================
-   ⚙️ CẤU HÌNH
+   CẤU HÌNH
    ============================================================ */
-const CONFIG = {
-  // ✅ Site key MỚI
-  TURNSTILE_SITE_KEY: "0x4AAAAAAG0OgXNz3uwEi3lX",
+const API_URL = "https://btzydzeciutkcsoqzatn.supabase.co";
+const API_KEY = "sb_publishable_b4Lu2kGv6bwmJw1MQJ3e2w_2PWqWHvF";
+const TABLE   = "users";
 
-  // ⚠️ SỬA: domain bot của bạn (Termux + ngrok, hoặc Vercel)
-  API_BASE_URL: "https://YOUR-BOT-DOMAIN.vercel.app",
+/* Mật khẩu admin */
+const ADMIN_PASSWORD = "8824294040";
+
+/* Cột trong DB - tự dò */
+const USERNAME_COLS = ["username","user_name","userid","user_id","account","acc","ten_dang_nhap","tendangnhap","login","nick","nickname","code","ma_user","email"];
+const BAN_UNTIL_COLS = ["ban_until","banned_until","banuntil","banneduntil","thoi_gian_ban","time_ban","blocked_until"];
+const BAN_REASON_COLS = ["ban_reason","reason_ban","reason","ly_do","lydo","ban_ly_do"];
+const BAN_STATUS_COLS = ["banned","is_banned","ban","status","blocked"];
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let allUsers      = [];
+let selectedUser  = null;
+let isProcessing  = false;
+let isLoggedIn    = false;
+
+let detectedCols = {
+  username: null,
+  uuid: null,
+  banUntil: null,
+  banReason: null,
+  banStatus: null
 };
 
 /* ============================================================
-   🔧 TIỆN ÍCH
+   DOM
    ============================================================ */
-function randomId(len = 12) {
-  const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
-  const bytes = crypto.getRandomValues(new Uint8Array(len));
-  return [...bytes].map(b => chars[b % chars.length]).join("");
-}
-
-function parseHash() {
-  const hash = location.hash.replace(/^#\/?/, "");
-  const m = hash.match(/^(bang_token|xacminh)_(.+)$/);
-  return m ? { type: m[1], id: m[2] } : null;
-}
+const loginScreen = document.getElementById('loginScreen');
+const adminPanel  = document.getElementById('adminPanel');
+const adminPwd    = document.getElementById('adminPwd');
+const eyeBtn      = document.getElementById('eyeBtn');
+const loginBtn    = document.getElementById('loginBtn');
+const loginError  = document.getElementById('loginError');
+const logoutBtn   = document.getElementById('logoutBtn');
+const searchUser  = document.getElementById('searchUser');
+const userList    = document.getElementById('userList');
+const banDays     = document.getElementById('banDays');
+const banMinutes  = document.getElementById('banMinutes');
+const banSeconds  = document.getElementById('banSeconds');
+const banReason   = document.getElementById('banReason');
+const banBtn      = document.getElementById('banBtn');
+const statusEl    = document.getElementById('status');
+const resultBox   = document.getElementById('resultBox');
 
 /* ============================================================
-   🎨 RENDER
+   LOGIN
    ============================================================ */
-function render() {
-  const app = document.getElementById("app");
-  const info = parseHash();
-
-  if (info) {
-    app.innerHTML = `
-      <div class="ok">✅</div>
-      <h1>Xác minh thành công!</h1>
-      <p>ID website của bạn:</p>
-      <div class="id-box" id="idBox">${info.id}</div>
-      <button onclick="copyId()">📋 Copy ID</button>
-      <div class="steps">
-        <b>Bước tiếp theo:</b><br>
-        1. Mở Telegram bot<br>
-        2. Gửi <code>/nhaptokenbot</code><br>
-        3. Nhập ID tài khoản kho phim<br>
-        4. Nhận <b>+7 điểm</b> 🎉
-      </div>
-    `;
-    return;
+eyeBtn.addEventListener('click', () => {
+  if (adminPwd.type === 'password') {
+    adminPwd.type = 'text';
+    eyeBtn.textContent = '🙈';
+  } else {
+    adminPwd.type = 'password';
+    eyeBtn.textContent = '👁️';
   }
+});
 
-  app.innerHTML = `
-    <span class="badge">🔒 BẢO MẬT</span>
-    <h1>Xác minh</h1>
-    <p>Hoàn thành xác minh để nhận ID website</p>
-    <div id="cf-container"></div>
-    <div id="err" style="color:#ef4444;font-size:14px;margin-top:12px"></div>
-  `;
+adminPwd.addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') loginBtn.click();
+});
 
-  setTimeout(() => {
-    if (window.turnstile) {
-      try {
-        window.turnstile.render("#cf-container", {
-          sitekey: CONFIG.TURNSTILE_SITE_KEY,
-          callback: onVerify,
-          theme: "dark"
-        });
-      } catch (e) {
-        console.error("Turnstile error:", e);
-        document.getElementById("err").textContent = "❌ Lỗi tải Turnstile";
-      }
-    } else {
-      setTimeout(render, 1000);
+loginBtn.addEventListener('click', () => {
+  const pwd = adminPwd.value;
+  if (pwd === ADMIN_PASSWORD) {
+    isLoggedIn = true;
+    loginScreen.style.display = 'none';
+    adminPanel.classList.add('show');
+    loginError.textContent = '';
+    adminPwd.value = '';
+    loadAllUsers();
+  } else {
+    loginError.textContent = '❌ Mật khẩu không đúng';
+    adminPwd.value = '';
+    adminPwd.focus();
+  }
+});
+
+logoutBtn.addEventListener('click', () => {
+  isLoggedIn = false;
+  adminPanel.classList.remove('show');
+  loginScreen.style.display = 'flex';
+  selectedUser = null;
+  allUsers = [];
+  searchUser.value = '';
+  updateBanBtn();
+});
+
+/* ============================================================
+   GỌI SUPABASE API
+   ============================================================ */
+async function supabaseRequest(path, options = {}) {
+  const res = await fetch(API_URL + path, {
+    ...options,
+    headers: {
+      "apikey": API_KEY,
+      "Authorization": "Bearer " + API_KEY,
+      "Content-Type": "application/json",
+      "Prefer": options.prefer || "return=representation",
+      ...(options.headers || {})
     }
-  }, 100);
+  });
+  const text = await res.text();
+  let data;
+  try { data = JSON.parse(text); } catch { data = { raw: text }; }
+  if (!res.ok) {
+    throw new Error(data.message || data.hint || data.details || `HTTP ${res.status}`);
+  }
+  return data;
 }
 
 /* ============================================================
-   ✅ XÁC MINH
+   LOAD DANH SÁCH USER
    ============================================================ */
-window.onVerify = async (token) => {
-  const app = document.getElementById("app");
-  app.innerHTML = `<div class="spinner"></div><h1>⏳ Đang xác minh...</h1>`;
+async function loadAllUsers() {
+  userList.innerHTML = '<div class="loading">⏳ Đang tải danh sách...</div>';
 
   try {
-    const res = await fetch(`${CONFIG.API_BASE_URL}/api/verify`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token })
-    });
+    const path = `/rest/v1/${TABLE}?select=*&limit=500`;
+    const data = await supabaseRequest(path);
 
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-
-    if (!data.ok) {
-      showError("❌ Xác minh thất bại. Thử lại!");
+    if (!Array.isArray(data) || data.length === 0) {
+      allUsers = [];
+      userList.innerHTML = '<div class="empty">Chưa có tài khoản nào</div>';
       return;
     }
 
-    const id = randomId(12);
-    const suffix = randomId(6);
-    location.hash = `#/bang_token_${id}_${suffix}`;
-    render();
+    allUsers = data;
+    if (allUsers[0]) detectAllCols(allUsers[0]);
 
-  } catch (e) {
-    console.error("Verify error:", e);
-    showError("❌ Lỗi kết nối. Thử lại!");
+    renderUserList(searchUser.value);
+
+  } catch (err) {
+    userList.innerHTML = `<div class="empty">❌ Lỗi: ${err.message}</div>`;
   }
-};
-
-function showError(msg) {
-  document.getElementById("app").innerHTML = `
-    <h1>❌ Có lỗi xảy ra</h1>
-    <p>${msg}</p>
-    <button onclick="location.reload()">🔄 Thử lại</button>
-  `;
 }
 
-window.copyId = () => {
-  const idBox = document.getElementById("idBox");
-  if (!idBox) return;
-  const id = idBox.textContent.trim();
+/* ============================================================
+   TỰ DÒ CỘT
+   ============================================================ */
+function detectAllCols(user) {
+  // username
+  if (!detectedCols.username) {
+    for (const col of USERNAME_COLS) {
+      if (user[col] !== undefined && user[col] !== null && user[col] !== '') {
+        detectedCols.username = col; break;
+      }
+    }
+  }
+  // uuid / key
+  if (!detectedCols.uuid) {
+    if (user.id !== undefined) detectedCols.uuid = 'id';
+    else {
+      for (const k of Object.keys(user)) {
+        if (/^(id|uuid|ma|key|pk)$/i.test(k)) { detectedCols.uuid = k; break; }
+      }
+    }
+  }
+  // ban until
+  if (!detectedCols.banUntil) {
+    for (const col of BAN_UNTIL_COLS) {
+      if (user[col] !== undefined) { detectedCols.banUntil = col; break; }
+    }
+  }
+  // ban reason
+  if (!detectedCols.banReason) {
+    for (const col of BAN_REASON_COLS) {
+      if (user[col] !== undefined) { detectedCols.banReason = col; break; }
+    }
+  }
+  // ban status
+  if (!detectedCols.banStatus) {
+    for (const col of BAN_STATUS_COLS) {
+      if (user[col] !== undefined) { detectedCols.banStatus = col; break; }
+    }
+  }
 
-  navigator.clipboard.writeText(id).then(() => {
-    const btn = event.target;
-    const old = btn.textContent;
-    btn.textContent = "✅ Đã copy!";
-    setTimeout(() => { btn.textContent = old; }, 1500);
-  }).catch(() => alert("✅ ID: " + id));
-};
+  console.log('🔑 Cột đã dò:', detectedCols);
+}
 
 /* ============================================================
-   🚀 KHỞI ĐỘNG
+   HIỂN THỊ DANH SÁCH USER
    ============================================================ */
-render();
-window.addEventListener("hashchange", render);
+function renderUserList(keyword = '') {
+  const kw = keyword.toLowerCase().trim();
+  let list = allUsers;
+
+  if (kw) {
+    list = allUsers.filter(u =>
+      String(u[detectedCols.username] || '').toLowerCase().includes(kw)
+    );
+  }
+
+  if (list.length === 0) {
+    userList.innerHTML = '<div class="empty">Không có tài khoản phù hợp</div>';
+    return;
+  }
+
+  userList.innerHTML = list.slice(0, 200).map(u => {
+    const uname = u[detectedCols.username] || '?';
+    const status = getBanStatus(u);
+    const isSelected = selectedUser && selectedUser[detectedCols.uuid] === u[detectedCols.uuid];
+
+    return `
+      <div class="user-item ${isSelected ? 'selected' : ''}" data-key="${escapeHtml(u[detectedCols.uuid])}">
+        <span class="u-name">${escapeHtml(uname)}</span>
+        <span class="u-status ${status.className}">${status.text}</span>
+      </div>
+    `;
+  }).join('');
+
+  userList.querySelectorAll('.user-item').forEach(el => {
+    el.addEventListener('click', () => {
+      const key = el.dataset.key;
+      const user = allUsers.find(u => String(u[detectedCols.uuid]) === String(key));
+      if (user) {
+        selectedUser = user;
+        renderUserList(searchUser.value);
+        updateBanBtn();
+      }
+    });
+  });
+}
+
+/* Xác định trạng thái ban */
+function getBanStatus(user) {
+  if (detectedCols.banUntil && user[detectedCols.banUntil]) {
+    const until = new Date(user[detectedCols.banUntil]).getTime();
+    if (until > Date.now()) {
+      const mins = Math.ceil((until - Date.now()) / 60000);
+      return {
+        className: 'banned',
+        text: `🚫 Còn ${formatDuration(until - Date.now())}`
+      };
+    }
+  }
+  if (detectedCols.banStatus && user[detectedCols.banStatus] === true) {
+    return { className: 'banned', text: '🚫 Bị ban' };
+  }
+  return { className: 'active', text: '✅ Hoạt động' };
+}
+
+function formatDuration(ms) {
+  const totalSec = Math.floor(ms / 1000);
+  const days = Math.floor(totalSec / 86400);
+  const hrs  = Math.floor((totalSec % 86400) / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  const parts = [];
+  if (days) parts.push(days + 'd');
+  if (hrs)  parts.push(hrs + 'h');
+  if (mins) parts.push(mins + 'm');
+  if (secs && !days && !hrs) parts.push(secs + 's');
+  return parts.join(' ') || '0s';
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+
+/* ============================================================
+   SEARCH
+   ============================================================ */
+searchUser.addEventListener('input', () => {
+  renderUserList(searchUser.value);
+});
+
+/* ============================================================
+   QUICK TIME BUTTONS
+   ============================================================ */
+document.querySelectorAll('.quick-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    banDays.value    = btn.dataset.days;
+    banMinutes.value = btn.dataset.min;
+    banSeconds.value = btn.dataset.sec;
+    updateBanBtn();
+  });
+});
+
+/* ============================================================
+   UPDATE NÚT BAN
+   ============================================================ */
+function updateBanBtn() {
+  const hasUser = selectedUser !== null;
+  const d = parseInt(banDays.value) || 0;
+  const m = parseInt(banMinutes.value) || 0;
+  const s = parseInt(banSeconds.value) || 0;
+  const hasTime = (d + m + s) > 0;
+  banBtn.disabled = !(hasUser && hasTime) || isProcessing;
+}
+
+[banDays, banMinutes, banSeconds].forEach(inp => {
+  inp.addEventListener('input', updateBanBtn);
+});
+
+function showStatus(msg, type) {
+  statusEl.textContent = msg;
+  statusEl.className = 'status ' + type;
+}
+
+/* ============================================================
+   BAN TÀI KHOẢN
+   ============================================================ */
+banBtn.addEventListener('click', async () => {
+  if (isProcessing || !selectedUser) return;
+
+  const d = parseInt(banDays.value) || 0;
+  const m = parseInt(banMinutes.value) || 0;
+  const s = parseInt(banSeconds.value) || 0;
+  const totalMs = ((d * 86400) + (m * 60) + s) * 1000;
+
+  if (totalMs <= 0) return showStatus('❌ Thời gian ban phải > 0', 'error');
+
+  isProcessing = true;
+  banBtn.classList.add('loading');
+  banBtn.textContent = '⏳ Đang ban...';
+  banBtn.disabled = true;
+  showStatus('🔄 Đang gửi lệnh ban...', 'loading');
+  resultBox.classList.remove('show');
+
+  try {
+    const keyCol = detectedCols.uuid;
+    const keyVal = selectedUser[keyCol];
+    const untilDate = new Date(Date.now() + totalMs);
+
+    // Build payload động: chỉ gửi cột nào tồn tại
+    const payload = {};
+
+    // Nếu có cột ban_until → ghi ISO timestamp
+    if (detectedCols.banUntil) {
+      payload[detectedCols.banUntil] = untilDate.toISOString();
+    }
+    // Nếu có cột ban_status (boolean) → set true
+    if (detectedCols.banStatus) {
+      payload[detectedCols.banStatus] = true;
+    }
+    // Nếu có cột ban_reason → ghi lý do
+    if (detectedCols.banReason && banReason.value.trim()) {
+      payload[detectedCols.banReason] = banReason.value.trim();
+    }
+
+    // Nếu không tìm thấy cột ban nào → báo lỗi
+    if (Object.keys(payload).length === 0) {
+      throw new Error(
+        'Không tìm thấy cột ban trong DB. ' +
+        'Cần có ít nhất 1 cột: ban_until / banned_until / is_banned / banned'
+      );
+    }
+
+    // Gọi PATCH
+    const updatePath = `/rest/v1/${TABLE}?${keyCol}=eq.${encodeURIComponent(keyVal)}`;
+    await supabaseRequest(updatePath, {
+      method: "PATCH",
+      body: JSON.stringify(payload)
+    });
+
+    // Cập nhật local state
+    Object.assign(selectedUser, payload);
+
+    showStatus(
+      `✅ Đã ban ${selectedUser[detectedCols.username]} trong ${formatDuration(totalMs)}`,
+      'success'
+    );
+    showResult({
+      success: true,
+      user: selectedUser[detectedCols.username],
+      banned_until: untilDate.toLocaleString('vi-VN'),
+      duration: formatDuration(totalMs),
+      payload_sent: payload
+    });
+
+    // Refresh lại danh sách để cập nhật trạng thái
+    renderUserList(searchUser.value);
+
+    setTimeout(() => {
+      selectedUser = null;
+      updateBanBtn();
+      showStatus('', '');
+    }, 3000);
+
+  } catch (err) {
+    showStatus('❌ ' + err.message, 'error');
+    showResult({ error: err.message, detected_cols: detectedCols });
+  } finally {
+    isProcessing = false;
+    banBtn.classList.remove('loading');
+    banBtn.textContent = '🚫 BAN TÀI KHOẢN';
+    updateBanBtn();
+  }
+});
+
+/* ============================================================
+   DEBUG
+   ============================================================ */
+function showResult(data) {
+  resultBox.innerHTML = '<b>📦 Response:</b><br>' +
+    '<pre style="white-space:pre-wrap;word-break:break-all;margin-top:6px;">' +
+    JSON.stringify(data, null, 2) + '</pre>';
+  resultBox.classList.add('show');
+}
+
+/* ============================================================
+   AUTO FOCUS
+   ============================================================ */
+window.addEventListener('DOMContentLoaded', () => {
+  adminPwd.focus();
+});
 </script>
+
 </body>
 </html>
